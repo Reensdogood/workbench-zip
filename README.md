@@ -1,5 +1,12 @@
 # myzip
 
+## 1.0.8
+- Added an Explorer context-menu command to open an archive's contents directly.
+- Added a folder hierarchy with expand/collapse controls and folder-scoped entry listing.
+- Added selectable archive-name and plain-text preview encodings, including UTF-8 and Korean CP949.
+- Kept password validation tied to full entry-stream verification; listing metadata alone does not prove a password is correct.
+- Fixed archive-test completion counts when no progress callback is attached, so a valid encrypted archive no longer reports zero verified entries.
+
 myzip is an independent, ad-free Windows x64 archive utility. The source code written for this project is licensed under the MIT License in [`LICENSE`](LICENSE).
 
 ## Features

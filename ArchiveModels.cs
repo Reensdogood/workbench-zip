@@ -20,4 +20,5 @@ internal sealed record ArchiveSnapshot(
     ArchiveEngine Engine,
     IReadOnlyList<ArchiveItem> Items,
     bool IsSolid,
-    string? Format);
+    string? Format,
+    int? NameCodePage = null);

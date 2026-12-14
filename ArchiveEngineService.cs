@@ -22,7 +22,7 @@ internal static class ArchiveEngineService
     private const uint EventTest = 9;
     private const int MaxPath = 260;
 
-    public static ArchiveSnapshot Open(string path, string? password)
+    public static ArchiveSnapshot Open(string path, string? password, int? nameCodePage = null)
     {
         path = Path.GetFullPath(path);
         if (HasAlzEggExtension(path))
@@ -32,7 +32,7 @@ internal static class ArchiveEngineService
             return new ArchiveSnapshot(path, ArchiveEngine.EstsoftUnEgg, native.ReadItems(), false, Path.GetExtension(path).TrimStart('.').ToUpperInvariant());
         }
 
-        using var archive = OpenSharpArchive(path, password);
+        using var archive = OpenSharpArchive(path, password, nameCodePage);
         var items = archive.Entries.Select((entry, index) => new ArchiveItem(
             index,
             entry.Key ?? string.Empty,
@@ -41,7 +41,7 @@ internal static class ArchiveEngineService
             entry.LastModifiedTime,
             entry.IsDirectory,
             entry.IsEncrypted)).ToList();
-        return new ArchiveSnapshot(path, ArchiveEngine.SharpCompress, items, archive.IsSolid, archive.Type.ToString());
+        return new ArchiveSnapshot(path, ArchiveEngine.SharpCompress, items, archive.IsSolid, archive.Type.ToString(), nameCodePage);
     }
 
     public static Task<int> ExtractAsync(
@@ -62,7 +62,7 @@ internal static class ArchiveEngineService
             return selectedIndices.Count;
         }
 
-        using var archive = OpenSharpArchive(snapshot.Path, password);
+        using var archive = OpenSharpArchive(snapshot.Path, password, snapshot.NameCodePage);
         var wanted = selectedIndices.ToHashSet();
         int total = wanted.Count;
         int done = 0;
@@ -110,7 +110,7 @@ internal static class ArchiveEngineService
             return snapshot.Items.Count;
         }
 
-        using var archive = OpenSharpArchive(snapshot.Path, password);
+        using var archive = OpenSharpArchive(snapshot.Path, password, snapshot.NameCodePage);
         var files = archive.Entries.Where(e => !e.IsDirectory).ToList();
         int done = 0;
         foreach (var entry in files)
@@ -119,7 +119,8 @@ internal static class ArchiveEngineService
             using Stream stream = entry.OpenEntryStream();
             DrainWithCancellation(stream, cancellationToken);
             if (!entry.IsComplete) throw new InvalidDataException($"항목이 끝까지 검증되지 않았습니다: {entry.Key}");
-            progress?.Report((++done, files.Count));
+            done++;
+            progress?.Report((done, files.Count));
         }
         return done;
     }, cancellationToken);
@@ -173,7 +174,8 @@ internal static class ArchiveEngineService
                 cancellationToken.ThrowIfCancellationRequested();
                 using Stream input = new FileStream(file.Source, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, FileOptions.SequentialScan);
                 writer.Write(file.Entry, input, file.Modified);
-                progress?.Report((++done, files.Count));
+                done++;
+                progress?.Report((done, files.Count));
             }
         }
         return files.Count;
@@ -208,7 +210,8 @@ internal static class ArchiveEngineService
                 cancellationToken.ThrowIfCancellationRequested();
                 using Stream input = new FileStream(file.Source, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, FileOptions.SequentialScan);
                 writer.Write(file.Entry, input, file.Modified);
-                progress?.Report((++done, files.Count));
+                done++;
+                progress?.Report((done, files.Count));
             }
         }
         return files.Count;
@@ -257,11 +260,11 @@ internal static class ArchiveEngineService
             throw new NotSupportedException("ALZ/EGG 지원 모듈이 없습니다. 공식 UnEGG64.dll을 별도로 준비해 앱 폴더에 두세요. 이 모듈은 프로젝트와 별도 라이선스가 적용됩니다.");
     }
 
-    private static IArchive OpenSharpArchive(string path, string? password) => ArchiveFactory.OpenArchive(path, new ReaderOptions
+    private static IArchive OpenSharpArchive(string path, string? password, int? nameCodePage = null) => ArchiveFactory.OpenArchive(path, new ReaderOptions
     {
         Password = string.IsNullOrWhiteSpace(password) ? null : password,
         LeaveStreamOpen = false,
-        ArchiveEncoding = TextEncodingResolver.CreateArchiveEncoding()
+        ArchiveEncoding = TextEncodingResolver.CreateArchiveEncoding(nameCodePage)
     });
 
     private static void EnsureNoReparsePoint(string root, string target)

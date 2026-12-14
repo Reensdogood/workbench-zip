@@ -28,7 +28,7 @@ internal static partial class PreviewContent
             throw new InvalidDataException("미리보기는 8GB 이하 파일만 지원합니다. 압축을 풀어 기본 앱에서 확인해 주세요.");
     }
 
-    public static string ReadDocumentText(string path)
+    public static string ReadDocumentText(string path, int? textCodePage = null)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
         if (extension == ".docx") return ReadDocx(path);
@@ -39,7 +39,7 @@ internal static partial class PreviewContent
         var info = new FileInfo(path);
         if (info.Length > 16 * 1024 * 1024)
             throw new InvalidDataException("텍스트 미리보기는 16MB 이하 파일만 지원합니다.");
-        return TextEncodingResolver.ReadTextFile(path);
+        return TextEncodingResolver.ReadTextFile(path, textCodePage);
     }
 
     private static string ReadDocx(string path)

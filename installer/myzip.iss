@@ -1,5 +1,5 @@
-#define MyAppName "myzip"
-#define MyAppVersion "1.0.7"
+﻿#define MyAppName "myzip"
+#define MyAppVersion "1.0.8"
 #define MyAppPublisher "myzip"
 
 [Setup]
@@ -57,74 +57,146 @@ Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_extract"; ValueType
 Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.zip\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.7z\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.rar\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.egg\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.alz\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.tar\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.gz\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.bz2\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.xz\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.zst\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.cab\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.arj\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.ace\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.lzh\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.arc\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.iso\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.wim\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_extract"; ValueType: string; ValueData: "myzip으로 압축 해제"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_extract"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
 Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_extract"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
 Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_extract\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --extract ""%1"""
+Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_preview"; ValueType: string; ValueData: "압축 파일 목록 보기"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_preview"; ValueName: "Icon"; ValueType: string; ValueData: "{app}\myzip.exe,0"
+Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_preview"; ValueName: "MultiSelectModel"; ValueType: string; ValueData: "Single"
+Root: HKCR; Subkey: "SystemFileAssociations\.001\shell\myzip_preview\command"; ValueType: string; ValueData: """{app}\myzip.exe"" --preview-list ""%1"""
 ; Windows 10/11 lets users choose the default handler in Settings. Register Open With and Capabilities; do not overwrite protected UserChoice.
 ; Windows requires user confirmation for default handlers. The installer registers support and opens Default Apps.
 Root: HKLM; Subkey: "Software\myzip\Capabilities"; ValueName: "ApplicationName"; ValueType: string; ValueData: "myzip"; Flags: uninsdeletekey; Check: HasSelectedAssociations

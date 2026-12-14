@@ -25,6 +25,11 @@ public partial class Form1 : Form
     private readonly TextBox _password = new() { Width = 180, UseSystemPasswordChar = true, PlaceholderText = "암호(필요한 경우)", BackColor = Color.FromArgb(251, 253, 255), ForeColor = Color.FromArgb(24, 53, 78), BorderStyle = BorderStyle.FixedSingle };
     private readonly CheckBox _showPassword = new() { Text = "표시", AutoSize = true, ForeColor = Color.FromArgb(49, 82, 107), BackColor = Color.Transparent, Margin = new Padding(4, 5, 12, 0), ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = TextImageRelation.ImageBeforeText };
     private readonly ComboBox _compressionProfile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(251, 253, 255), ForeColor = Color.FromArgb(24, 53, 78) };
+    private readonly ComboBox _archiveEncoding = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(251, 253, 255), ForeColor = Color.FromArgb(24, 53, 78) };
+    private readonly TreeView _folderTree = new() { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(248, 252, 255), ForeColor = Color.FromArgb(38, 72, 96), HideSelection = false, ShowLines = true, ShowRootLines = true, ShowPlusMinus = true, Sorted = true };
+    private readonly HashSet<int> _checkedEntryIndices = [];
+    private bool _renderingItems;
+    private string _currentFolder = string.Empty;
     private readonly Label _statusMark = new() { Text = "●", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(36, 145, 185), BackColor = Color.Transparent, Margin = new Padding(0, 0, 4, 0) };
     private readonly Label _status = new() { AutoEllipsis = true, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f), ForeColor = Color.FromArgb(38, 72, 96), BackColor = Color.Transparent, Margin = new Padding(0) };
     private readonly LinkLabel _updateLink = new() { Text = "업데이트 확인", AutoSize = true, Font = new Font("Segoe UI", 9f, FontStyle.Bold), LinkColor = Color.FromArgb(20, 119, 180), ActiveLinkColor = Color.FromArgb(12, 88, 140), VisitedLinkColor = Color.FromArgb(20, 119, 180), BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0) };
@@ -61,6 +66,8 @@ public partial class Form1 : Form
                     await RunShellCompressAsync(startupArgs.Skip(1).ToArray());
                 else if (startupArgs[0].Equals("--extract", StringComparison.OrdinalIgnoreCase))
                     await RunShellExtractAsync(startupArgs.Skip(1).FirstOrDefault());
+                else if (startupArgs[0].Equals("--preview-list", StringComparison.OrdinalIgnoreCase))
+                    await OpenInputAsync(startupArgs.Skip(1).FirstOrDefault() ?? string.Empty);
                 else
                     await OpenInputAsync(startupArgs[0]);
             }
@@ -203,9 +210,18 @@ public partial class Form1 : Form
         };
         _items.ItemChecked += (_, _) =>
         {
+            if (!_renderingItems)
+            {
+                foreach (ListViewItem row in _items.Items)
+                {
+                    int index = (int)row.Tag!;
+                    if (row.Checked) _checkedEntryIndices.Add(index);
+                    else _checkedEntryIndices.Remove(index);
+                }
+            }
             UpdateSelectionActions();
-            if (!_busy && _snapshot is not null && _items.CheckedItems.Count > 0)
-                _status.Text = $"{_items.CheckedItems.Count:N0}개 항목 체크됨 · 압축 풀기 또는 파일 편집 작업에 적용됩니다.";
+            if (!_busy && _snapshot is not null && _checkedEntryIndices.Count > 0)
+                _status.Text = $"{_checkedEntryIndices.Count:N0}개 항목 체크됨 · 압축 풀기 또는 파일 편집 작업에 적용됩니다.";
         };
         _items.SelectedIndexChanged += (_, _) => UpdateSelectionActions();
         _updateLink.LinkClicked += async (_, _) => await CheckForUpdatesAsync(manual: true);
@@ -258,7 +274,19 @@ public partial class Form1 : Form
         options.Controls.Add(new Label { Text = "새 압축 설정", AutoSize = true, ForeColor = Color.FromArgb(49, 82, 107), BackColor = Color.Transparent, Margin = new Padding(0, 8, 8, 0) });
         _compressionProfile.Items.AddRange(["빠르게", "균형", "작은 크기"]);
         _compressionProfile.SelectedIndex = 0;
+        _archiveEncoding.Items.AddRange(TextEncodingResolver.ArchiveNameEncodings.Select(option => option.Label).ToArray());
+        _archiveEncoding.SelectedIndex = 0;
+        _archiveEncoding.SelectedIndexChanged += async (_, _) =>
+        {
+            if (!_busy && _snapshot is { Engine: ArchiveEngine.SharpCompress } snapshot)
+            {
+                string path = snapshot.Path;
+                await OpenArchiveAsync(path);
+            }
+        };
         options.Controls.Add(_compressionProfile);
+        options.Controls.Add(new Label { Text = "이름 인코딩", AutoSize = true, ForeColor = Color.FromArgb(49, 82, 107), BackColor = Color.Transparent, Margin = new Padding(12, 8, 6, 0) });
+        options.Controls.Add(_archiveEncoding);
         options.Controls.Add(new Label { Text = "빠르게: 속도 우선 · 균형: 일반 · 작은 크기: 시간이 더 걸림", AutoSize = true, ForeColor = Color.FromArgb(82, 117, 141), BackColor = Color.Transparent, Margin = new Padding(12, 8, 0, 0) });
         optionsShell.Controls.Add(options);
         root.Controls.Add(optionsShell, 0, 2);
@@ -266,7 +294,27 @@ public partial class Form1 : Form
         var listShell = new GlassSurfacePanel { Dock = DockStyle.Fill, Tone = GlassSurfaceTone.Frost, Padding = new Padding(6), Margin = new Padding(0, 5, 0, 8) };
         _items.BackColor = Color.FromArgb(250, 253, 255);
         _items.Font = new Font("Segoe UI", 9.25f);
-        listShell.Controls.Add(_items);
+        var split = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, SplitterDistance = 230, BackColor = Color.FromArgb(215, 229, 240), BorderStyle = BorderStyle.None, Panel1MinSize = 150, Panel2MinSize = 300 };
+        var treePanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(2), BackColor = Color.FromArgb(248, 252, 255) };
+        treePanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        treePanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var treeActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(0), Margin = new Padding(0), BackColor = Color.Transparent };
+        var expandFolders = new Button { Text = "모두 열기", AutoSize = true, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(38, 90, 127), Margin = new Padding(0, 2, 4, 2), Padding = new Padding(3, 0, 3, 0) };
+        var collapseFolders = new Button { Text = "모두 접기", AutoSize = true, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(38, 90, 127), Margin = new Padding(0, 2, 4, 2), Padding = new Padding(3, 0, 3, 0) };
+        expandFolders.Click += (_, _) => _folderTree.ExpandAll();
+        collapseFolders.Click += (_, _) => { _folderTree.CollapseAll(); if (_folderTree.Nodes.Count > 0) _folderTree.Nodes[0].Expand(); };
+        treeActions.Controls.AddRange([expandFolders, collapseFolders]);
+        treePanel.Controls.Add(treeActions, 0, 0);
+        treePanel.Controls.Add(_folderTree, 0, 1);
+        split.Panel1.Controls.Add(treePanel);
+        split.Panel2.Controls.Add(_items);
+        _folderTree.AfterSelect += (_, _) =>
+        {
+            _currentFolder = _folderTree.SelectedNode?.Tag as string ?? string.Empty;
+            RenderVisibleItems();
+        };
+        _folderTree.ImageList = _itemIcons;
+        listShell.Controls.Add(split);
         root.Controls.Add(listShell, 0, 3);
 
         var footerShell = new GlassSurfacePanel { Dock = DockStyle.Fill, Tone = GlassSurfaceTone.Frost, Padding = new Padding(14, 5, 14, 7), Margin = new Padding(0, 0, 0, 1) };
@@ -433,7 +481,7 @@ public partial class Form1 : Form
     private bool CanOpenSelection()
     {
         if (_snapshot is null || _items.SelectedIndices.Count != 1) return false;
-        var item = _snapshot.Items[_items.SelectedIndices[0]];
+        var item = _snapshot.Items[(int)_items.SelectedItems[0].Tag!];
         return !item.IsDirectory;
     }
 
@@ -454,7 +502,7 @@ public partial class Form1 : Form
         }
         else if (_items.SelectedIndices.Count == 1)
         {
-            item = _snapshot.Items[_items.SelectedIndices[0]];
+            item = _snapshot.Items[(int)_items.SelectedItems[0].Tag!];
         }
         else
         {
@@ -513,7 +561,7 @@ public partial class Form1 : Form
             MessageBox.Show(this, "열 파일 하나를 선택하세요.", "파일 열기", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
-        var item = _snapshot.Items[_items.SelectedIndices[0]];
+        var item = _snapshot.Items[(int)_items.SelectedItems[0].Tag!];
         if (item.IsDirectory)
         {
             MessageBox.Show(this, "파일을 선택하세요. 폴더는 ‘선택 항목 풀기’로 임시 폴더에 풀 수 있습니다.", "파일 열기", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -598,9 +646,13 @@ public partial class Form1 : Form
         try
         {
             SetBusy(true, "압축 파일을 읽는 중…");
-            var snapshot = await Task.Run(() => ArchiveEngineService.Open(path, _password.Text));
+            int? nameCodePage = _archiveEncoding.SelectedIndex <= 0 ? null : TextEncodingResolver.ArchiveNameEncodings[_archiveEncoding.SelectedIndex].CodePage;
+            bool sameArchive = _snapshot is not null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(_snapshot.Path), StringComparison.OrdinalIgnoreCase);
+            var snapshot = await Task.Run(() => ArchiveEngineService.Open(path, _password.Text, nameCodePage));
             CleanupEditWorkspace();
             _snapshot = snapshot;
+            if (!sameArchive) _checkedEntryIndices.Clear();
+            _currentFolder = string.Empty;
             PopulateItems(snapshot);
             _archiveName.Text = Path.GetFileName(path);
             string encrypted = snapshot.Items.Any(i => i.IsEncrypted) ? " · 암호 보호" : string.Empty;
@@ -640,11 +692,14 @@ public partial class Form1 : Form
     {
         _itemMenu.Items.Add("미리보기").Click += async (_, _) => await PreviewSelectedAsync();
         _itemMenu.Items.Add("기본 앱에서 열기").Click += async (_, _) => await OpenSelectedInDefaultAppAsync();
+        _itemMenu.Items.Add(new ToolStripSeparator());
+        _itemMenu.Items.Add("현재 폴더에서 선택 항목 풀기").Click += async (_, _) => await ExtractSelectedAsync(ExtractMode.SameFolder);
         _itemMenu.Opening += (_, _) =>
         {
             bool selected = CanOpenSelection();
             _itemMenu.Items[0].Enabled = !_busy && CanPreviewSelection();
             _itemMenu.Items[1].Enabled = !_busy && selected;
+            _itemMenu.Items[3].Enabled = !_busy && GetCheckedIndices().Count > 0;
         };
         _items.ContextMenuStrip = _itemMenu;
     }
@@ -905,24 +960,69 @@ public partial class Form1 : Form
 
     private void PopulateItems(ArchiveSnapshot snapshot)
     {
-        _items.BeginUpdate();
-        _items.Items.Clear();
+        PopulateFolderTree(snapshot);
+        RenderVisibleItems();
+    }
+
+    private void PopulateFolderTree(ArchiveSnapshot snapshot)
+    {
+        _folderTree.BeginUpdate();
+        _folderTree.Nodes.Clear();
+        var root = new TreeNode(Path.GetFileName(snapshot.Path)) { Tag = string.Empty, ImageKey = "folder", SelectedImageKey = "folder" };
+        _folderTree.Nodes.Add(root);
+        var nodeByPath = new Dictionary<string, TreeNode>(StringComparer.OrdinalIgnoreCase) { [string.Empty] = root };
         foreach (var entry in snapshot.Items)
         {
+            string normalized = (entry.Name ?? string.Empty).Replace('\\', '/').Trim('/');
+            if (normalized.Length == 0) continue;
+            string[] segments = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            int folderSegmentCount = entry.IsDirectory ? segments.Length : segments.Length - 1;
+            string parentPath = string.Empty;
+            for (int i = 0; i < folderSegmentCount; i++)
+            {
+                string nextPath = parentPath.Length == 0 ? segments[i] : $"{parentPath}/{segments[i]}";
+                if (!nodeByPath.TryGetValue(nextPath, out var node))
+                {
+                    node = new TreeNode(segments[i]) { Tag = nextPath, ImageKey = "folder", SelectedImageKey = "folder" };
+                    nodeByPath[parentPath].Nodes.Add(node);
+                    nodeByPath[nextPath] = node;
+                }
+                parentPath = nextPath;
+            }
+        }
+        root.Expand();
+        _folderTree.SelectedNode = root;
+        _folderTree.EndUpdate();
+    }
+
+    private void RenderVisibleItems()
+    {
+        if (_snapshot is null) return;
+        _renderingItems = true;
+        _items.BeginUpdate();
+        _items.Items.Clear();
+        string current = _currentFolder.Trim('/');
+        foreach (var entry in _snapshot.Items)
+        {
+            string normalized = (entry.Name ?? string.Empty).Replace('\\', '/').Trim('/');
+            int slash = normalized.LastIndexOf('/');
+            string parent = slash < 0 ? string.Empty : normalized[..slash];
+            if (!string.Equals(parent, current, StringComparison.OrdinalIgnoreCase)) continue;
             var row = new ListViewItem(entry.Name) { Tag = entry.Index, ImageKey = entry.IsDirectory ? "folder" : "file" };
             row.SubItems.Add(entry.IsDirectory ? "—" : FormatSize(entry.Size));
             row.SubItems.Add(entry.IsDirectory ? "—" : FormatSize(entry.PackedSize));
-            row.SubItems.Add(entry.IsEncrypted ? "암호화" : entry.IsDirectory ? "폴더" : Path.GetExtension(entry.Name).TrimStart('.').ToUpperInvariant());
+            row.SubItems.Add(entry.IsEncrypted ? "암호화" : entry.IsDirectory ? "폴더" : Path.GetExtension(entry.Name ?? string.Empty).TrimStart('.').ToUpperInvariant());
             row.SubItems.Add(entry.Modified?.ToString("yyyy-MM-dd HH:mm") ?? "—");
             if (entry.IsEncrypted) row.ForeColor = Color.FromArgb(76, 104, 139);
+            row.Checked = _checkedEntryIndices.Contains(entry.Index);
             _items.Items.Add(row);
         }
         _items.EndUpdate();
+        _renderingItems = false;
+        UpdateSelectionActions();
     }
 
-    private List<int> GetCheckedIndices() => _items.CheckedItems.Cast<ListViewItem>()
-        .Select(row => (int)row.Tag!)
-        .ToList();
+    private List<int> GetCheckedIndices() => _checkedEntryIndices.Order().ToList();
 
     private static string? ChooseFolder(string description, string? initialPath = null)
     {
@@ -944,6 +1044,7 @@ public partial class Form1 : Form
         _testButton.Enabled = !busy && _snapshot is not null;
         _password.Enabled = !busy;
         _compressionProfile.Enabled = !busy;
+        _archiveEncoding.Enabled = !busy;
         _cancelButton.Enabled = busy;
         if (status is not null) _status.Text = status;
         if (!busy)
@@ -991,6 +1092,8 @@ public partial class Form1 : Form
     private static string FriendlyError(Exception ex)
     {
         string message = ex.GetBaseException().Message;
+        if (message.Contains("Cannot determine compressed stream type", StringComparison.OrdinalIgnoreCase))
+            return "압축 파일 형식을 판별하지 못했습니다. 암호로 보호된 항목이 있으면 입력한 암호가 틀렸거나 암호화 방식이 지원되지 않을 수 있습니다. 파일 손상 여부도 확인하세요.\n\n" + message;
         if (message.Contains("password", StringComparison.OrdinalIgnoreCase) || message.Contains("암호", StringComparison.OrdinalIgnoreCase))
             return message + "\n\n상단 암호 칸에 암호를 입력한 뒤 다시 시도하세요.";
         if (message.Contains("UnEGG64.dll", StringComparison.OrdinalIgnoreCase))

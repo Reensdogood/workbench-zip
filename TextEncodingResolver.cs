@@ -25,19 +25,42 @@ internal static class TextEncodingResolver
         CandidateEncodings = CandidateCodePages.Select(CreateStrictEncoding).ToArray();
     }
 
-    public static ArchiveEncoding CreateArchiveEncoding() => new()
+    public static IReadOnlyList<(string Label, int? CodePage)> ArchiveNameEncodings { get; } =
+    [
+        ("자동 감지", null), ("UTF-8", 65001), ("한국어 · CP949", 949),
+        ("일본어 · Shift-JIS", 932), ("중국어 간체 · GBK", 936),
+        ("중국어 번체 · Big5", 950), ("서유럽 · CP1252", 1252),
+        ("DOS 영어 · CP437", 437)
+    ];
+
+    public static IReadOnlyList<(string Label, int CodePage)> TextEncodings { get; } =
+    [
+        ("자동 감지", 0), ("UTF-8", 65001), ("한국어 · CP949", 949),
+        ("일본어 · Shift-JIS", 932), ("중국어 간체 · GBK", 936),
+        ("중국어 번체 · Big5", 950), ("서유럽 · CP1252", 1252)
+    ];
+
+    public static ArchiveEncoding CreateArchiveEncoding(int? forcedCodePage = null) => new()
     {
         // ZIP's traditional default is CP437. CustomDecoder applies automatic
         // detection per entry while UTF-8-flagged names are kept strictly UTF-8.
         Default = CreateStrictEncoding(437),
         UTF8 = Utf8Strict,
-        CustomDecoder = DecodeArchiveName
+        CustomDecoder = (bytes, offset, count, type) => DecodeArchiveName(bytes, offset, count, type, forcedCodePage)
     };
 
-    public static string ReadTextFile(string path)
+    public static string ReadTextFile(string path, int? forcedCodePage = null)
     {
         byte[] bytes = File.ReadAllBytes(path);
         if (TryDecodeBom(bytes, out string? bomDecoded)) return bomDecoded!;
+
+        if (forcedCodePage is int codePage && codePage != 0)
+        {
+            Encoding selected = codePage == 65001 ? Utf8Strict : CreateStrictEncoding(codePage);
+            string? selectedText = TryDecode(selected, bytes, 0, bytes.Length);
+            if (selectedText is not null) return selectedText;
+            return Encoding.GetEncoding(codePage).GetString(bytes);
+        }
 
         string? utf8 = TryDecode(Utf8Strict, bytes, 0, bytes.Length);
         if (utf8 is not null)
@@ -54,16 +77,24 @@ internal static class TextEncodingResolver
         return DecodeBest(bytes, 0, bytes.Length, preferUtf8: false);
     }
 
-    private static string DecodeArchiveName(byte[] bytes, int offset, int count, EncodingType type)
+    private static string DecodeArchiveName(byte[] bytes, int offset, int count, EncodingType type, int? forcedCodePage)
     {
         if (count <= 0) return string.Empty;
 
         // A ZIP UTF-8 flag is authoritative. If malformed, try recovery so a
         // mislabeled legacy archive can still display readable names.
-        if (type == EncodingType.UTF8)
+        if ((type == EncodingType.UTF8 && (forcedCodePage is null or 65001)) || forcedCodePage == 65001)
         {
             string? utf8 = TryDecode(Utf8Strict, bytes, offset, count);
             if (utf8 is not null) return utf8;
+        }
+
+        if (forcedCodePage is int selectedCodePage)
+        {
+            Encoding selected = selectedCodePage == 65001 ? Utf8Strict : CreateStrictEncoding(selectedCodePage);
+            string? selectedText = TryDecode(selected, bytes, offset, count);
+            if (selectedText is not null) return selectedText;
+            return Encoding.GetEncoding(selectedCodePage).GetString(bytes, offset, count);
         }
 
         return DecodeBest(bytes, offset, count, preferUtf8: type != EncodingType.UTF8);
@@ -194,9 +225,12 @@ internal static class TextEncodingResolver
                 continue;
             }
 
-            if (c is >= '\uAC00' and <= '\uD7AF' or >= '\u1100' and <= '\u11FF') score += 8; // Hangul
-            else if (c is >= '\u3040' and <= '\u30FF') score += 7; // Hiragana and Katakana
-            else if (c is >= '\u3400' and <= '\u9FFF') score += 5; // CJK ideographs
+            // A legacy multibyte filename can look like twice as many valid
+            // single-byte Cyrillic/Western letters. Give coherent CJK scripts
+            // enough weight to prevent that mojibake candidate from winning.
+            if (c is >= '\uAC00' and <= '\uD7AF' or >= '\u1100' and <= '\u11FF') score += 16; // Hangul
+            else if (c is >= '\u3040' and <= '\u30FF') score += 14; // Hiragana and Katakana
+            else if (c is >= '\u3400' and <= '\u9FFF') score += 12; // CJK ideographs
             else if (c is >= '\u0400' and <= '\u052F') score += 6; // Cyrillic
             else if (c is >= '\u0370' and <= '\u03FF') score += 5; // Greek
             else if (c is >= '\u0600' and <= '\u06FF') score += 5; // Arabic

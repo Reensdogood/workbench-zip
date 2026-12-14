@@ -16,6 +16,8 @@ internal sealed class FilePreviewForm : Form
     private System.Windows.Controls.MediaElement? _media;
     private WebView2? _webView;
     private PictureBox? _picture;
+    private RichTextBox? _plainText;
+    private readonly ComboBox _textEncoding = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150, FlatStyle = FlatStyle.Flat, Visible = false };
 
     public FilePreviewForm(string filePath, string displayName, string? tempFolder = null)
     {
@@ -31,7 +33,11 @@ internal sealed class FilePreviewForm : Form
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(12) };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var header = new Label { Text = displayName, Dock = DockStyle.Fill, AutoEllipsis = true, Font = new Font("Segoe UI", 11, FontStyle.Bold), ForeColor = Color.FromArgb(39, 58, 76), TextAlign = ContentAlignment.MiddleLeft };
+        var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+        header.Controls.Add(new Label { Text = displayName, Dock = DockStyle.Fill, AutoEllipsis = true, Font = new Font("Segoe UI", 11, FontStyle.Bold), ForeColor = Color.FromArgb(39, 58, 76), TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        header.Controls.Add(_textEncoding, 1, 0);
         layout.Controls.Add(header, 0, 0);
         layout.Controls.Add(_content, 0, 1);
         Controls.Add(layout);
@@ -78,12 +84,30 @@ internal sealed class FilePreviewForm : Form
                 Text = await Task.Run(() => PreviewContent.ReadDocumentText(_filePath))
             };
             if (extension == ".rtf") text.LoadFile(_filePath, RichTextBoxStreamType.RichText);
+            else if (IsPlainText(extension))
+            {
+                _plainText = text;
+                _textEncoding.DataSource = TextEncodingResolver.TextEncodings.Select(item => item.Label).ToArray();
+                _textEncoding.SelectedIndex = 0;
+                _textEncoding.Visible = true;
+                _textEncoding.SelectedIndexChanged += async (_, _) => await ReloadPlainTextAsync();
+            }
             ShowContent(text);
         }
         catch (Exception ex)
         {
             _notice.Text = $"미리보기를 열지 못했습니다.\r\n{ex.GetBaseException().Message}";
         }
+    }
+
+    private static bool IsPlainText(string extension) => extension is ".txt" or ".md" or ".csv" or ".tsv" or ".log" or ".json" or ".xml" or ".ini" or ".yaml" or ".yml" or ".html" or ".htm";
+
+    private async Task ReloadPlainTextAsync()
+    {
+        if (_plainText is null || _textEncoding.SelectedIndex < 0) return;
+        var option = TextEncodingResolver.TextEncodings[_textEncoding.SelectedIndex];
+        try { _plainText.Text = await Task.Run(() => PreviewContent.ReadDocumentText(_filePath, option.CodePage == 0 ? null : option.CodePage)); }
+        catch (Exception ex) { _plainText.Text = $"텍스트를 이 인코딩으로 읽을 수 없습니다.\r\n{ex.GetBaseException().Message}"; }
     }
 
     private void BuildVideoPreview()
