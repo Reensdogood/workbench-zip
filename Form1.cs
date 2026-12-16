@@ -27,6 +27,7 @@ public partial class Form1 : Form
     private readonly ComboBox _compressionProfile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 130, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(251, 253, 255), ForeColor = Color.FromArgb(24, 53, 78) };
     private readonly ComboBox _archiveEncoding = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(251, 253, 255), ForeColor = Color.FromArgb(24, 53, 78) };
     private readonly TreeView _folderTree = new() { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(248, 252, 255), ForeColor = Color.FromArgb(38, 72, 96), HideSelection = false, ShowLines = true, ShowRootLines = true, ShowPlusMinus = true, Sorted = true };
+    private readonly SplitContainer _archiveSplit = new();
     private readonly HashSet<int> _checkedEntryIndices = [];
     private bool _renderingItems;
     private string _currentFolder = string.Empty;
@@ -60,6 +61,7 @@ public partial class Form1 : Form
         BuildUi();
         Shown += async (_, _) =>
         {
+            ConfigureArchiveSplit();
             if (startupArgs is { Length: > 0 })
             {
                 if (startupArgs[0].Equals("--compress", StringComparison.OrdinalIgnoreCase))
@@ -73,6 +75,15 @@ public partial class Form1 : Form
             }
             await CheckForUpdatesAsync(manual: false);
         };
+    }
+
+    private void ConfigureArchiveSplit()
+    {
+        if (_archiveSplit.Width <= 150 + 300 + _archiveSplit.SplitterWidth) return;
+        _archiveSplit.Panel1MinSize = 150;
+        _archiveSplit.Panel2MinSize = 300;
+        int maxDistance = _archiveSplit.Width - _archiveSplit.Panel2MinSize - _archiveSplit.SplitterWidth;
+        _archiveSplit.SplitterDistance = Math.Clamp(230, _archiveSplit.Panel1MinSize, maxDistance);
     }
 
     private async Task RunShellCompressAsync(IReadOnlyList<string> paths)
@@ -294,7 +305,11 @@ public partial class Form1 : Form
         var listShell = new GlassSurfacePanel { Dock = DockStyle.Fill, Tone = GlassSurfaceTone.Frost, Padding = new Padding(6), Margin = new Padding(0, 5, 0, 8) };
         _items.BackColor = Color.FromArgb(250, 253, 255);
         _items.Font = new Font("Segoe UI", 9.25f);
-        var split = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, SplitterDistance = 230, BackColor = Color.FromArgb(215, 229, 240), BorderStyle = BorderStyle.None, Panel1MinSize = 150, Panel2MinSize = 300 };
+        var split = _archiveSplit;
+        split.Dock = DockStyle.Fill;
+        split.FixedPanel = FixedPanel.Panel1;
+        split.BackColor = Color.FromArgb(215, 229, 240);
+        split.BorderStyle = BorderStyle.None;
         var treePanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(2), BackColor = Color.FromArgb(248, 252, 255) };
         treePanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         treePanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));

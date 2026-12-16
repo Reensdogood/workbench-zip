@@ -1,5 +1,8 @@
 # myzip
 
+## 1.0.9
+- Fixed startup failure caused by applying the folder split-pane minimum widths before the form finished laying out.
+
 ## 1.0.8
 - Added an Explorer context-menu command to open an archive's contents directly.
 - Added a folder hierarchy with expand/collapse controls and folder-scoped entry listing.
