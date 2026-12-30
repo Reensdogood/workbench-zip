@@ -24,7 +24,7 @@ internal static class ArchiveEngineService
 
     public static ArchiveSnapshot Open(string path, string? password, int? nameCodePage = null)
     {
-        path = Path.GetFullPath(path);
+        path = SplitArchive.Resolve(path);
         if (HasAlzEggExtension(path))
         {
             EnsureUnEggModuleAvailable();
@@ -53,6 +53,7 @@ internal static class ArchiveEngineService
         CancellationToken cancellationToken) => Task.Run(() =>
     {
         destination = Path.GetFullPath(destination);
+        SplitArchive.Resolve(snapshot.Path);
         Directory.CreateDirectory(destination);
         if (snapshot.Engine == ArchiveEngine.EstsoftUnEgg)
         {
@@ -102,6 +103,7 @@ internal static class ArchiveEngineService
         IProgress<(int Done, int Total)>? progress,
         CancellationToken cancellationToken) => Task.Run(() =>
     {
+        SplitArchive.Resolve(snapshot.Path);
         if (snapshot.Engine == ArchiveEngine.EstsoftUnEgg)
         {
             EnsureUnEggModuleAvailable();
@@ -247,7 +249,7 @@ internal static class ArchiveEngineService
 
     private static void EnsureNotArchiveSource(ArchiveSnapshot snapshot, string target)
     {
-        if (string.Equals(Path.GetFullPath(target), Path.GetFullPath(snapshot.Path), StringComparison.OrdinalIgnoreCase))
+        if (SplitArchive.IsSource(snapshot.Path, target))
             throw new InvalidDataException("압축 파일 자체를 덮어쓸 수 있는 항목은 풀 수 없습니다.");
     }
 
@@ -403,7 +405,7 @@ internal static class ArchiveEngineService
                         string target;
                         try { target = ResolveSafePath(_destination, archiveName); }
                         catch (InvalidDataException ex) { _callbackError = ex.Message; return ErrorCancel; }
-                        if (string.Equals(Path.GetFullPath(target), _archivePath, StringComparison.OrdinalIgnoreCase))
+                        if (SplitArchive.IsSource(_archivePath, target))
                         {
                             _callbackError = "압축 파일 자체를 덮어쓸 수 있는 항목은 풀 수 없습니다.";
                             return ErrorCancel;

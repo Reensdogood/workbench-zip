@@ -105,7 +105,7 @@ public partial class Form1 : Form
             return;
         }
         await OpenArchiveAsync(path);
-        if (_snapshot is not null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(_snapshot.Path), StringComparison.OrdinalIgnoreCase))
+        if (_snapshot is not null && string.Equals(SplitArchive.Resolve(path), Path.GetFullPath(_snapshot.Path), StringComparison.OrdinalIgnoreCase))
             await ExtractSelectedAsync(ExtractMode.AutoFolder);
     }
 
@@ -472,7 +472,7 @@ public partial class Form1 : Form
         using var dialog = new OpenFileDialog
         {
             Title = "열 압축 파일 선택",
-            Filter = "압축 파일|*.zip;*.7z;*.rar;*.egg;*.alz;*.tar;*.gz;*.bz2;*.xz;*.zst;*.cab;*.arj;*.ace;*.lzh;*.arc;*.iso;*.wim;*.001|미리보기 파일|*.pdf;*.docx;*.hwpx;*.xlsx;*.pptx;*.txt;*.md;*.csv;*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.mp4;*.mov;*.m4v;*.wmv;*.avi;*.mkv;*.webm;*.mp3;*.wav|모든 파일|*.*",
+            Filter = "압축 파일|*.zip;*.z??;*.7z;*.rar;*.egg;*.alz;*.a??;*.tar;*.gz;*.bz2;*.xz;*.zst;*.cab;*.arj;*.ace;*.lzh;*.arc;*.iso;*.wim;*.001|미리보기 파일|*.pdf;*.docx;*.hwpx;*.xlsx;*.pptx;*.txt;*.md;*.csv;*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.mp4;*.mov;*.m4v;*.wmv;*.avi;*.mkv;*.webm;*.mp3;*.wav|모든 파일|*.*",
             CheckFileExists = true
         };
         if (dialog.ShowDialog(this) == DialogResult.OK) await OpenInputAsync(dialog.FileName);
@@ -490,7 +490,7 @@ public partial class Form1 : Form
         OpenInDefaultApp(path);
     }
 
-    private static bool IsArchivePath(string path) => Path.GetExtension(path).ToLowerInvariant() is
+    private static bool IsArchivePath(string path) => SplitArchive.IsPart(path) || Path.GetExtension(path).ToLowerInvariant() is
         ".zip" or ".7z" or ".rar" or ".egg" or ".alz" or ".tar" or ".gz" or ".bz2" or ".xz" or ".zst" or ".cab" or ".arj" or ".ace" or ".lzh" or ".arc" or ".iso" or ".wim" or ".001";
 
     private bool CanOpenSelection()
@@ -662,14 +662,14 @@ public partial class Form1 : Form
         {
             SetBusy(true, "압축 파일을 읽는 중…");
             int? nameCodePage = _archiveEncoding.SelectedIndex <= 0 ? null : TextEncodingResolver.ArchiveNameEncodings[_archiveEncoding.SelectedIndex].CodePage;
-            bool sameArchive = _snapshot is not null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(_snapshot.Path), StringComparison.OrdinalIgnoreCase);
             var snapshot = await Task.Run(() => ArchiveEngineService.Open(path, _password.Text, nameCodePage));
+            bool sameArchive = _snapshot is not null && string.Equals(snapshot.Path, _snapshot.Path, StringComparison.OrdinalIgnoreCase);
             CleanupEditWorkspace();
             _snapshot = snapshot;
             if (!sameArchive) _checkedEntryIndices.Clear();
             _currentFolder = string.Empty;
             PopulateItems(snapshot);
-            _archiveName.Text = Path.GetFileName(path);
+            _archiveName.Text = Path.GetFileName(snapshot.Path);
             string encrypted = snapshot.Items.Any(i => i.IsEncrypted) ? " · 암호 보호" : string.Empty;
             string solid = snapshot.IsSolid ? " · 솔리드" : string.Empty;
             _archiveInfo.Text = $"{snapshot.Format ?? Path.GetExtension(path).TrimStart('.').ToUpperInvariant()} · {snapshot.Items.Count:N0}개 항목{encrypted}{solid}";
@@ -872,7 +872,7 @@ public partial class Form1 : Form
             foreach (var item in snapshot.Items.Where(item => selectedIndices.Contains(item.Index) && !item.IsDirectory))
             {
                 string target = ArchiveEngineService.ResolveSafePath(destination, item.Name);
-                if (string.Equals(Path.GetFullPath(target), Path.GetFullPath(snapshot.Path), StringComparison.OrdinalIgnoreCase))
+                if (SplitArchive.IsSource(snapshot.Path, target))
                 {
                     MessageBox.Show(this, "압축 파일 자체를 덮어쓸 수 있는 항목이 포함되어 있어 풀기를 중단했습니다.", "압축 풀기", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;

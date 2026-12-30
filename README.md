@@ -1,5 +1,9 @@
 # myzip
 
+## 1.0.10
+- Open and extract split ZIP archives from their `.zip`, `.z01`, `.z02`, etc. parts, and split ALZ archives from their `.alz`, `.a00`, `.a01`, etc. parts when the optional UnEGG module is installed.
+- Keep all parts in the same folder. Missing parts cause an error; archive parts are protected against overwriting during extraction. File extensions may need to be associated with myzip in Windows before double-clicking individual parts.
+
 ## 1.0.9
 - Fixed startup failure caused by applying the folder split-pane minimum widths before the form finished laying out.
 
