@@ -1,5 +1,5 @@
 ﻿#define MyAppName "myzip"
-#define MyAppVersion "1.0.10"
+#define MyAppVersion "1.0.11"
 #define MyAppPublisher "myzip"
 
 [Setup]
@@ -38,8 +38,12 @@ Name: "{autoprograms}\myzip"; Filename: "{app}\myzip.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\myzip"; Filename: "{app}\myzip.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
+Filename: "{app}\myzip.exe"; Parameters: "--register-shell"; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "ms-settings:defaultapps?registeredAppMachine=myzip"; Description: "선택한 압축 형식의 기본 앱 설정"; Flags: postinstall shellexec skipifsilent; Check: HasSelectedAssociations
 Filename: "{app}\myzip.exe"; Description: "myzip 실행"; Flags: postinstall nowait skipifsilent
+
+[UninstallRun]
+Filename: "{app}\myzip.exe"; Parameters: "--unregister-shell"; Flags: runhidden waituntilterminated
 
 ; Explorer context menu: compress one selected file or folder.
 [Registry]

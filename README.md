@@ -1,5 +1,10 @@
 # myzip
 
+## 1.0.11
+- Registers `.z00`–`.z99` and `.a00`–`.a99` split parts for opening in myzip and adds Explorer commands to view an archive's list or extract it. Windows may require a user to confirm a protected existing default in Settings.
+- Explorer's archive-list command opens the archive in the myzip window. It is not a Windows Preview pane extension. Compress commands operate on one selected file or folder; on Windows 11 they may appear under Show more options.
+- Removes per-user split associations and owned context commands during uninstall, restoring previous per-user defaults where possible.
+
 ## 1.0.10
 - Open and extract split ZIP archives from their `.zip`, `.z01`, `.z02`, etc. parts, and split ALZ archives from their `.alz`, `.a00`, `.a01`, etc. parts when the optional UnEGG module is installed.
 - Keep all parts in the same folder. Missing parts cause an error; archive parts are protected against overwriting during extraction. File extensions may need to be associated with myzip in Windows before double-clicking individual parts.
