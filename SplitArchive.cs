@@ -12,6 +12,13 @@ internal static class SplitArchive
     public static string Resolve(string path)
     {
         path = Path.GetFullPath(path);
+        var eggPart = Regex.Match(path, @"\.vol\d+\.egg$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (eggPart.Success)
+        {
+            string first = path[..eggPart.Index] + ".vol1.egg";
+            if (!File.Exists(first)) throw new FileNotFoundException($"분할 EGG의 첫 파일을 찾을 수 없습니다: {Path.GetFileName(first)}", first);
+            path = first;
+        }
         var match = PartExtension.Match(Path.GetExtension(path));
         string main = match.Success ? Path.ChangeExtension(path, match.Groups["kind"].Value.Equals("z", StringComparison.OrdinalIgnoreCase) ? ".zip" : ".alz") : path;
         if (!File.Exists(main))
@@ -33,6 +40,7 @@ internal static class SplitArchive
     {
         if (string.Equals(Path.GetFullPath(main), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase)) return true;
         string extension = Path.GetExtension(main);
+        if (extension.Equals(".egg", StringComparison.OrdinalIgnoreCase) && Path.GetExtension(target).Equals(".egg", StringComparison.OrdinalIgnoreCase) && string.Equals(Path.GetDirectoryName(Path.GetFullPath(main)), Path.GetDirectoryName(Path.GetFullPath(target)), StringComparison.OrdinalIgnoreCase)) return true;
         char kind = extension.Equals(".zip", StringComparison.OrdinalIgnoreCase) ? 'z' : extension.Equals(".alz", StringComparison.OrdinalIgnoreCase) ? 'a' : '\0';
         return kind != '\0' && GetParts(main, kind).Any(p => string.Equals(p.Path, Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase));
     }

@@ -1111,8 +1111,6 @@ public partial class Form1 : Form
             return "압축 파일 형식을 판별하지 못했습니다. 암호로 보호된 항목이 있으면 입력한 암호가 틀렸거나 암호화 방식이 지원되지 않을 수 있습니다. 파일 손상 여부도 확인하세요.\n\n" + message;
         if (message.Contains("password", StringComparison.OrdinalIgnoreCase) || message.Contains("암호", StringComparison.OrdinalIgnoreCase))
             return message + "\n\n상단 암호 칸에 암호를 입력한 뒤 다시 시도하세요.";
-        if (message.Contains("UnEGG64.dll", StringComparison.OrdinalIgnoreCase))
-            return "ALZ/EGG 해제 모듈을 불러오지 못했습니다. 프로그램 폴더에 포함된 UnEGG64.dll과 라이선스 파일이 있는지 확인하세요.\n\n" + message;
         return message;
     }
 }

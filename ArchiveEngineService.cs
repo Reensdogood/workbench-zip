@@ -1,5 +1,4 @@
 using System.IO;
-using System.Runtime.InteropServices;
 using SharpCompress.Archives;
 using SharpCompress.Common;
 using SharpCompress.Readers;
@@ -11,25 +10,12 @@ namespace MyZip;
 
 internal static class ArchiveEngineService
 {
-    private const uint ErrorSuccess = 1;
-    private const uint ErrorSkip = 2;
-    private const uint ErrorCancel = 3;
-    private const uint ErrorWrongPassword = 9;
-    private const uint EventExtract = 1;
-    private const uint EventProgress = 2;
-    private const uint EventQueryPassword = 7;
-    private const uint EventError = 8;
-    private const uint EventTest = 9;
-    private const int MaxPath = 260;
-
     public static ArchiveSnapshot Open(string path, string? password, int? nameCodePage = null)
     {
         path = SplitArchive.Resolve(path);
         if (HasAlzEggExtension(path))
         {
-            EnsureUnEggModuleAvailable();
-            using var native = new UnEggSession(path, password, null, null);
-            return new ArchiveSnapshot(path, ArchiveEngine.EstsoftUnEgg, native.ReadItems(), false, Path.GetExtension(path).TrimStart('.').ToUpperInvariant());
+            return OpenSourceArchiveEngine.Open(path, password);
         }
 
         using var archive = OpenSharpArchive(path, password, nameCodePage);
@@ -55,12 +41,36 @@ internal static class ArchiveEngineService
         destination = Path.GetFullPath(destination);
         SplitArchive.Resolve(snapshot.Path);
         Directory.CreateDirectory(destination);
-        if (snapshot.Engine == ArchiveEngine.EstsoftUnEgg)
+        if (snapshot.Engine == ArchiveEngine.OpenSourceAlzEgg)
         {
-            EnsureUnEggModuleAvailable();
-            using var native = new UnEggSession(snapshot.Path, password, destination, selectedIndices.ToHashSet());
-            native.Extract(progress, cancellationToken);
-            return selectedIndices.Count;
+            var selected = selectedIndices.ToHashSet();
+            int completed = 0;
+            foreach (var item in snapshot.Items.Where(i => selected.Contains(i.Index)))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string target = ResolveSafePath(destination, item.Name);
+                EnsureNotArchiveSource(snapshot, target);
+                EnsureNoReparsePoint(destination, target);
+                if (File.Exists(target) && (File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException($"저장 대상이 링크여서 중단했습니다: {item.Name}");
+                if (item.IsDirectory) Directory.CreateDirectory(target);
+                else
+                {
+                    string parent = Path.GetDirectoryName(target)!;
+                    Directory.CreateDirectory(parent);
+                    string temp = Path.Combine(parent, ".myzip-" + Guid.NewGuid().ToString("N") + ".tmp");
+                    try
+                    {
+                        using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                            OpenSourceArchiveEngine.ExtractEntry(snapshot.Path, password, item.Index, stream, cancellationToken);
+                        EnsureNoReparsePoint(destination, target);
+                        File.Move(temp, target, overwrite: true);
+                    }
+                    finally { if (File.Exists(temp)) File.Delete(temp); }
+                }
+                progress?.Report((++completed, selected.Count));
+            }
+            return completed;
         }
 
         using var archive = OpenSharpArchive(snapshot.Path, password, snapshot.NameCodePage);
@@ -104,11 +114,10 @@ internal static class ArchiveEngineService
         CancellationToken cancellationToken) => Task.Run(() =>
     {
         SplitArchive.Resolve(snapshot.Path);
-        if (snapshot.Engine == ArchiveEngine.EstsoftUnEgg)
+        if (snapshot.Engine == ArchiveEngine.OpenSourceAlzEgg)
         {
-            EnsureUnEggModuleAvailable();
-            using var native = new UnEggSession(snapshot.Path, password, null, null);
-            native.Test(progress, cancellationToken);
+            OpenSourceArchiveEngine.Test(snapshot.Path, password, cancellationToken);
+            progress?.Report((snapshot.Items.Count, snapshot.Items.Count));
             return snapshot.Items.Count;
         }
 
@@ -219,17 +228,6 @@ internal static class ArchiveEngineService
         return files.Count;
     }, cancellationToken);
 
-    public static bool IsAlzEgg(string path)
-    {
-        if (HasAlzEggExtension(path)) return true;
-        try
-        {
-            using var session = new UnEggSession(path, null, null, null, validateOnly: true);
-            return true;
-        }
-        catch { return false; }
-    }
-
     public static string ResolveSafePath(string root, string archiveName)
     {
         if (string.IsNullOrWhiteSpace(archiveName)) throw new InvalidDataException("압축 항목의 파일명이 비어 있습니다.");
@@ -255,12 +253,6 @@ internal static class ArchiveEngineService
 
     private static bool HasAlzEggExtension(string path) => Path.GetExtension(path).Equals(".egg", StringComparison.OrdinalIgnoreCase)
         || Path.GetExtension(path).Equals(".alz", StringComparison.OrdinalIgnoreCase);
-
-    private static void EnsureUnEggModuleAvailable()
-    {
-        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "UnEGG64.dll")))
-            throw new NotSupportedException("ALZ/EGG 지원 모듈이 없습니다. 공식 UnEGG64.dll을 별도로 준비해 앱 폴더에 두세요. 이 모듈은 프로젝트와 별도 라이선스가 적용됩니다.");
-    }
 
     private static IArchive OpenSharpArchive(string path, string? password, int? nameCodePage = null) => ArchiveFactory.OpenArchive(path, new ReaderOptions
     {
@@ -300,236 +292,4 @@ internal static class ArchiveEngineService
         while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) cancellationToken.ThrowIfCancellationRequested();
     }
 
-    private sealed class UnEggSession : IDisposable
-    {
-        private readonly string _archivePath;
-        private readonly NativeEventProc _callback;
-        private readonly string? _destination;
-        private readonly HashSet<int>? _selected;
-        private readonly string? _password;
-        private IProgress<(int Done, int Total)>? _progress;
-        private nuint _handle;
-        private bool _opened;
-        private int _filesDone;
-        private int _totalFiles;
-        private CancellationToken _cancellationToken;
-        private string? _callbackError;
-
-        public UnEggSession(
-            string archivePath,
-            string? password,
-            string? destination,
-            HashSet<int>? selected,
-            bool validateOnly = false,
-            IProgress<(int Done, int Total)>? progress = null)
-        {
-            _callback = OnNativeEvent;
-            _archivePath = Path.GetFullPath(archivePath);
-            _password = password;
-            _destination = destination is null ? null : Path.GetFullPath(destination);
-            _selected = selected;
-            uint type = 0;
-            uint valid = NativeIsValidArchive(archivePath, out type);
-            if (valid != ErrorSuccess || type is not (1 or 2))
-                throw new InvalidDataException("공식 ALZ/EGG 해제 엔진이 이 파일을 인식하지 못했습니다.");
-            if (validateOnly) return;
-            uint created = NativeCreateEgg(out _handle, _callback, 0);
-            if (created != ErrorSuccess || _handle == 0) throw new InvalidOperationException($"ALZ/EGG 엔진 초기화 실패 (코드 {created}).");
-            uint opened = NativeOpenArchive(_handle, archivePath);
-            if (opened != ErrorSuccess)
-            {
-                NativeDestroyEgg(ref _handle);
-                throw MakeNativeError("압축 파일을 열지 못했습니다", opened);
-            }
-            _opened = true;
-        }
-
-        public List<ArchiveItem> ReadItems()
-        {
-            if (_handle == 0) throw new InvalidOperationException("압축 핸들이 없습니다.");
-            uint result = NativeGetFileCount(_handle, out nuint count);
-            if (result != ErrorSuccess) throw MakeNativeError("항목 목록을 읽지 못했습니다", result);
-            if (count > 1_000_000) throw new InvalidDataException("항목 수가 안전 제한을 초과했습니다.");
-            var items = new List<ArchiveItem>((int)count);
-            for (nuint i = 0; i < count; i++)
-            {
-                result = NativeGetFileHeader(_handle, i, out NativeFileHeader header);
-                if (result != ErrorSuccess) throw MakeNativeError($"항목 {i + 1} 정보를 읽지 못했습니다", result);
-                string name = Marshal.PtrToStringUni(header.FileName) ?? string.Empty;
-                DateTime? modified = null;
-                if (header.LastModified > 0 && header.LastModified < 4_102_444_800)
-                {
-                    try { modified = DateTimeOffset.FromUnixTimeSeconds(header.LastModified).LocalDateTime; }
-                    catch (ArgumentOutOfRangeException) { }
-                }
-                items.Add(new ArchiveItem((int)i, name, ClampSize(header.UnpackedSize), ClampSize(header.PackedSize), modified, name.EndsWith('/') || name.EndsWith('\\'), header.Encrypted != 0));
-            }
-            return items;
-        }
-
-        public void Extract(IProgress<(int Done, int Total)>? progress, CancellationToken cancellationToken)
-        {
-            if (_destination is null || _selected is null) throw new InvalidOperationException("추출 작업의 저장 위치가 지정되지 않았습니다.");
-            _progress = progress;
-            _cancellationToken = cancellationToken;
-            _totalFiles = _selected.Count;
-            uint result = NativeExtract(_handle);
-            if (_callbackError is not null) throw new InvalidDataException(_callbackError);
-            if (result != ErrorSuccess) throw MakeNativeError("ALZ/EGG 압축 해제에 실패했습니다", result);
-        }
-
-        public void Test(IProgress<(int Done, int Total)>? progress, CancellationToken cancellationToken)
-        {
-            _progress = progress;
-            _cancellationToken = cancellationToken;
-            _totalFiles = int.MaxValue;
-            uint result = NativeTest(_handle);
-            if (_callbackError is not null) throw new InvalidDataException(_callbackError);
-            if (result != ErrorSuccess) throw MakeNativeError("ALZ/EGG 파일 검증에 실패했습니다", result);
-        }
-
-        private uint OnNativeEvent(nint user, uint code, nint param)
-        {
-            try
-            {
-                if (_cancellationToken.IsCancellationRequested) return ErrorCancel;
-                switch (code)
-                {
-                    case EventExtract:
-                    {
-                        long nativeIndex = Marshal.ReadInt64(param, 0);
-                        int index = checked((int)nativeIndex);
-                        if (_selected is not null && !_selected.Contains(index)) return ErrorSkip;
-                        string archiveName = Marshal.PtrToStringUni(Marshal.ReadIntPtr(param, IntPtr.Size)) ?? string.Empty;
-                        if (_destination is null) return ErrorCancel;
-                        string target;
-                        try { target = ResolveSafePath(_destination, archiveName); }
-                        catch (InvalidDataException ex) { _callbackError = ex.Message; return ErrorCancel; }
-                        if (SplitArchive.IsSource(_archivePath, target))
-                        {
-                            _callbackError = "압축 파일 자체를 덮어쓸 수 있는 항목은 풀 수 없습니다.";
-                            return ErrorCancel;
-                        }
-                        if (target.Length >= MaxPath - 1)
-                        {
-                            _callbackError = $"경로 길이 제한(MAX_PATH)을 넘는 항목은 풀 수 없습니다: {archiveName}";
-                            return ErrorCancel;
-                        }
-                        EnsureNoReparsePoint(_destination, target);
-                        WriteFixedUnicode(param, IntPtr.Size * 2, MaxPath, target);
-                        _progress?.Report((Math.Min(++_filesDone, _totalFiles), _totalFiles));
-                        return ErrorSuccess;
-                    }
-                    case EventProgress:
-                    {
-                        short total = Marshal.ReadInt16(param, 0);
-                        short current = Marshal.ReadInt16(param, sizeof(short));
-                        if (total > 0 && _totalFiles == int.MaxValue)
-                            _progress?.Report((Math.Clamp((int)current, 0, total), total));
-                        return ErrorSuccess;
-                    }
-                    case EventQueryPassword:
-                    {
-                        if (string.IsNullOrEmpty(_password))
-                        {
-                            _callbackError = "이 압축 파일은 암호가 필요합니다. 암호를 입력한 뒤 다시 시도하세요.";
-                            return ErrorCancel;
-                        }
-                        if (_password.Length >= 1024)
-                        {
-                            _callbackError = "암호가 너무 깁니다.";
-                            return ErrorCancel;
-                        }
-                        WriteFixedUnicode(param, IntPtr.Size * 2, 1024, _password);
-                        return ErrorSuccess;
-                    }
-                    case EventTest:
-                        return ErrorSuccess;
-                    case EventError:
-                    {
-                        uint codeValue = unchecked((uint)Marshal.ReadInt32(param, IntPtr.Size));
-                        if (codeValue == ErrorWrongPassword) _callbackError = "암호가 올바르지 않습니다.";
-                        return ErrorSuccess;
-                    }
-                }
-                return ErrorSuccess;
-            }
-            catch (OperationCanceledException) { return ErrorCancel; }
-            catch (Exception ex)
-            {
-                _callbackError = ex.Message;
-                return ErrorCancel;
-            }
-        }
-
-        public void Dispose()
-        {
-            if (_handle == 0) return;
-            if (_opened) NativeCloseArchive(_handle);
-            NativeDestroyEgg(ref _handle);
-            GC.KeepAlive(_callback);
-        }
-
-        private static long ClampSize(ulong size) => size > long.MaxValue ? long.MaxValue : (long)size;
-
-        private static void WriteFixedUnicode(nint structure, int offset, int capacity, string value)
-        {
-            nint buffer = IntPtr.Add(structure, offset);
-            for (int i = 0; i < capacity; i++) Marshal.WriteInt16(buffer, i * sizeof(char), 0);
-            for (int i = 0; i < value.Length; i++) Marshal.WriteInt16(buffer, i * sizeof(char), value[i]);
-        }
-
-        private static Exception MakeNativeError(string task, uint code) => code switch
-        {
-            ErrorWrongPassword => new InvalidDataException($"{task}: 암호가 올바르지 않습니다."),
-            7 => new InvalidDataException($"{task}: 압축 파일 구조가 손상되었거나 지원되지 않습니다."),
-            8 => new InvalidDataException($"{task}: 지원하지 않는 압축 알고리즘입니다."),
-            _ => new InvalidDataException($"{task} (오류 코드 {code}).")
-        };
-
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate uint NativeEventProc(nint user, uint code, nint param);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct NativeFileHeader
-        {
-            public nuint Size;
-            public nint FileName;
-            public nint Comment;
-            public ulong PackedSize;
-            public ulong UnpackedSize;
-            public uint Attribute;
-            public uint Crc;
-            public uint Method;
-            public long LastModified;
-            public int Encrypted;
-        }
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_CreateEgg", CharSet = CharSet.Unicode, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeCreateEgg(out nuint handle, NativeEventProc eventProc, nint user);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_DestroyEgg", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeDestroyEgg(ref nuint handle);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_IsValidArchive", CharSet = CharSet.Unicode, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeIsValidArchive(string fileName, out uint type);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_OpenArchive", CharSet = CharSet.Unicode, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeOpenArchive(nuint handle, string fileName);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_CloseArchive", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeCloseArchive(nuint handle);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_GetFileCount", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeGetFileCount(nuint handle, out nuint count);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_GetFileHeader", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeGetFileHeader(nuint handle, nuint index, out NativeFileHeader header);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_Extract", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeExtract(nuint handle);
-
-        [DllImport("UnEGG64.dll", EntryPoint = "EGG_Test", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        private static extern uint NativeTest(nuint handle);
-    }
 }

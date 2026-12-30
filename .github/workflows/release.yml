@@ -30,6 +30,19 @@ jobs:
             throw "Version mismatch: csproj=$version, tag=$tagVersion, installer=$scriptVersion"
           }
 
+      - name: Build ALZ and EGG engine and notices
+        shell: pwsh
+        run: |
+          rustup update stable --no-self-update
+          if ($LASTEXITCODE -ne 0) { throw 'Rust toolchain update failed.' }
+          rustup default stable
+          cargo build --release --locked --manifest-path engine/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'ALZ/EGG engine build failed.' }
+          python engine/generate_notices.py
+          if ($LASTEXITCODE -ne 0) { throw 'ALZ/EGG license notice generation failed.' }
+          python tests/test_alz_egg_engine.py
+          if ($LASTEXITCODE -ne 0) { throw 'ALZ/EGG engine verification failed.' }
+
       - name: Publish public self-contained build
         run: dotnet publish .\myzip.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeUnEggModule=false -o .\publish-public
 

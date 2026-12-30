@@ -1,0 +1,1 @@
+These archive fixtures are copied from [alkegi/unalz](https://github.com/alkegi/unalz/tree/master/tests/data) and [alkegi/unegg](https://github.com/alkegi/unegg/tree/master/tests/data). The upstream test data is dedicated to the public domain under CC0 1.0. The fixture password is `test1234`.

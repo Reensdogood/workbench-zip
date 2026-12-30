@@ -3,7 +3,7 @@ namespace MyZip;
 internal enum ArchiveEngine
 {
     SharpCompress,
-    EstsoftUnEgg
+    OpenSourceAlzEgg
 }
 
 internal sealed record ArchiveItem(
